@@ -18,6 +18,7 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             driveUpload: { maxSizeMb: number };
+            driveRetentionDays: number;
             auth: Auth;
             sidebarOpen: boolean;
             [key: string]: unknown;

@@ -20,6 +20,7 @@ const currentIndex = ref(0);
 const totalFiles = ref(0);
 const page = usePage();
 const maxSizeMb = computed(() => page.props.driveUpload.maxSizeMb);
+const retentionDays = computed(() => page.props.driveRetentionDays);
 const maxSizeLabel = computed(() =>
     maxSizeMb.value >= 1024
         ? `${maxSizeMb.value / 1024} GB`
@@ -186,8 +187,10 @@ function onFolderChange(e: Event) {
 
 <template>
     <div
-        class="rounded-xl border-2 border-dashed p-6 transition-colors"
-        :class="isDragging ? 'border-primary bg-primary/5' : 'border-border'"
+        class="rounded-2xl border-[2.5px] border-dashed p-6 transition-colors"
+        :class="
+            isDragging ? 'border-cobalt bg-lemon-soft' : 'border-ink bg-card'
+        "
         @dragover.prevent="isDragging = true"
         @dragleave.prevent="isDragging = false"
         @drop="onDrop"
@@ -195,10 +198,17 @@ function onFolderChange(e: Event) {
         <div class="flex flex-col items-center gap-3 text-center">
             <CloudUpload class="size-8 text-muted-foreground" />
             <div>
-                <p class="font-medium">Arrastra y suelta archivos o carpetas</p>
+                <p class="font-display text-lg font-extrabold">
+                    Arrastra y suelta archivos o carpetas
+                </p>
                 <p class="text-sm text-muted-foreground">
                     Todos los formatos, incluidos PowerPoint (.ppt y .pptx).
                     Máximo {{ maxSizeLabel }} por archivo.
+                </p>
+                <p
+                    class="mt-2 inline-block -rotate-1 rounded-full border-2 border-ink bg-lemon px-3 py-1 text-xs font-bold text-[#121212]"
+                >
+                    Todo se borra solo a los {{ retentionDays }} días
                 </p>
             </div>
             <div
