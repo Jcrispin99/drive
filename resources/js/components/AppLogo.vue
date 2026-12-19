@@ -1,17 +1,13 @@
 <script setup lang="ts">
-import AppLogoIcon from '@/components/AppLogoIcon.vue';
+import AppLogoMark from '@/components/AppLogoMark.vue';
 </script>
 
 <template>
-    <div
-        class="flex aspect-square size-8 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground"
-    >
-        <AppLogoIcon class="size-5 fill-current text-white dark:text-black" />
-    </div>
-    <div class="ml-1 grid flex-1 text-left text-sm">
+    <span class="flex items-center gap-2.5">
+        <AppLogoMark />
         <span
-            class="mb-0.5 truncate font-display text-lg leading-tight font-extrabold"
-            >Drive</span
+            class="font-display text-[28px] leading-none font-extrabold tracking-[-0.02em]"
+            >drive</span
         >
-    </div>
+    </span>
 </template>
