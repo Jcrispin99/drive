@@ -12,6 +12,7 @@ use App\Http\Controllers\Drive\StarredController;
 use App\Http\Controllers\Drive\TrashController;
 use App\Http\Controllers\Drive\UploadController;
 use App\Http\Controllers\Drive\VersionController;
+use App\Http\Controllers\Drive\ZipDownloadController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'verified'])->prefix('drive')->name('drive.')->group(function (): void {
@@ -24,6 +25,7 @@ Route::middleware(['auth', 'verified'])->prefix('drive')->name('drive.')->group(
     Route::delete('folders/{folder}', [FolderController::class, 'destroy'])->name('folders.destroy');
 
     Route::post('upload', [UploadController::class, 'store'])->name('upload.store');
+    Route::get('download', ZipDownloadController::class)->name('download');
 
     Route::patch('files/{file}', [FileController::class, 'update'])->name('files.update');
     Route::patch('files/{file}/move', [FileController::class, 'move'])->name('files.move');
