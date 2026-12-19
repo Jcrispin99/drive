@@ -34,7 +34,9 @@ defineOptions({
     <div class="flex h-full flex-1 flex-col gap-6 overflow-x-auto p-4">
         <div class="flex items-center justify-between">
             <div>
-                <h1 class="text-2xl font-bold">Mi Drive</h1>
+                <h1 class="font-display text-4xl font-extrabold tracking-tight">
+                    Mi Drive
+                </h1>
                 <p class="text-sm text-muted-foreground">
                     Tus archivos y carpetas en un solo lugar.
                 </p>
@@ -44,6 +46,6 @@ defineOptions({
 
         <UploadDropzone :folder-id="null" />
 
-        <FileBrowser :folders="folders" :files="files" />
+        <FileBrowser :folders="folders" :files="files" location="Mi Drive" />
     </div>
 </template>

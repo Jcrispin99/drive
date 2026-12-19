@@ -2,22 +2,22 @@
 import { router } from '@inertiajs/vue3';
 import {
     Download,
-    FileText,
-    Image as ImageIcon,
     MoreVertical,
     Pencil,
     Share2,
+    ShoppingBasket,
     Star,
     Trash2,
 } from 'lucide-vue-next';
 import { computed } from 'vue';
-import { Button } from '@/components/ui/button';
+import StickerCheckbox from '@/components/drive/StickerCheckbox.vue';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { formatBytes } from '@/lib/utils';
 import drive from '@/routes/drive';
 
 const props = defineProps<{
@@ -29,12 +29,17 @@ const props = defineProps<{
         size: number;
         starred: boolean;
     };
+    selected: boolean;
+    inBasket: boolean;
 }>();
 
 const emit = defineEmits<{
     rename: [file: { id: number; name: string }];
     preview: [file: { id: number; name: string; mime_type: string }];
     share: [file: { id: number; name: string; type: 'file' }];
+    select: [extendRange: boolean];
+    toggleBasket: [];
+    dragstart: [event: DragEvent];
 }>();
 
 const isImage = computed(() => props.file.mime_type.startsWith('image/'));
@@ -42,12 +47,26 @@ const isPreviewable = computed(
     () => isImage.value || props.file.mime_type === 'application/pdf',
 );
 
-const sizeLabel = computed(() => {
-    const bytes = props.file.size;
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+const tag = computed(() =>
+    (props.file.extension || 'arch').slice(0, 4).toUpperCase(),
+);
+
+const tint = computed(() => {
+    const mime = props.file.mime_type;
+
+    if (mime.startsWith('image/')) {
+        return 'bg-[#8fa3ff]';
+    }
+
+    if (mime === 'application/pdf') {
+        return 'bg-[#ff9f5a]';
+    }
+
+    if (mime.startsWith('video/') || mime.startsWith('audio/')) {
+        return 'bg-lemon';
+    }
+
+    return 'bg-[#dadad2]';
 });
 
 function toggleStar() {
@@ -59,7 +78,10 @@ function toggleStar() {
 }
 
 function destroy() {
-    if (!confirm(`¿Mover "${props.file.name}" a la papelera?`)) return;
+    if (!confirm(`¿Mover "${props.file.name}" a la papelera?`)) {
+        return;
+    }
+
     router.delete(drive.files.destroy.url({ file: props.file.id }), {
         preserveScroll: true,
     });
@@ -84,42 +106,80 @@ function onClick() {
 
 <template>
     <div
-        class="group relative flex items-center gap-3 rounded-lg border bg-card p-3 hover:bg-accent"
+        class="flex cursor-grab items-center gap-2.5 rounded-2xl sticker py-1.5 pr-1.5 pl-1.5 transition-transform motion-safe:hover:-translate-x-0.5 motion-safe:hover:-translate-y-0.5"
+        :class="selected ? 'bg-lemon-soft' : 'bg-card'"
+        draggable="true"
+        @dragstart="emit('dragstart', $event)"
     >
+        <StickerCheckbox
+            :checked="selected"
+            :label="`Seleccionar ${file.name}`"
+            @toggle="(extendRange) => emit('select', extendRange)"
+        />
+        <span
+            class="flex h-8 w-12 shrink-0 items-center justify-center rounded-lg border-2 border-ink text-xs font-bold text-[#121212]"
+            :class="tint"
+            >{{ tag }}</span
+        >
         <button
-            class="flex flex-1 items-center gap-3 truncate text-left"
+            type="button"
+            class="min-w-0 flex-1 truncate text-left text-[15px] font-bold hover:underline"
             @click="onClick"
         >
-            <component
-                :is="isImage ? ImageIcon : FileText"
-                class="size-5 shrink-0"
-                :class="isImage ? 'text-emerald-500' : 'text-muted-foreground'"
-            />
-            <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-medium">{{ file.name }}</p>
-                <p class="truncate text-xs text-muted-foreground">{{ sizeLabel }}</p>
-            </div>
+            {{ file.name }}
         </button>
-
+        <span
+            v-if="inBasket"
+            class="shrink-0 rounded-full bg-cobalt px-2 py-1 text-xs font-bold whitespace-nowrap text-cobalt-foreground"
+            >En canasta</span
+        >
         <Star
             v-if="file.starred"
-            class="size-4 fill-yellow-400 text-yellow-400"
+            class="size-4 shrink-0 fill-lemon-deep text-lemon-deep"
+            aria-label="Favorito"
         />
+        <span
+            class="min-w-16 shrink-0 text-right text-sm whitespace-nowrap text-muted-foreground"
+        >
+            {{ formatBytes(file.size) }}
+        </span>
 
         <DropdownMenu>
             <DropdownMenuTrigger as-child>
-                <Button variant="ghost" size="icon-sm" class="opacity-0 group-hover:opacity-100">
-                    <MoreVertical class="size-4" />
-                </Button>
+                <button
+                    type="button"
+                    class="flex size-11 shrink-0 items-center justify-center rounded-xl hover:bg-accent"
+                    :aria-label="`Más acciones para ${file.name}`"
+                >
+                    <MoreVertical class="size-5" />
+                </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
                 <DropdownMenuItem @click="download">
                     <Download class="size-4" /> Descargar
                 </DropdownMenuItem>
-                <DropdownMenuItem @click="emit('rename', { id: file.id, name: file.name })">
+                <DropdownMenuItem @click="emit('toggleBasket')">
+                    <ShoppingBasket class="size-4" />
+                    {{
+                        inBasket
+                            ? 'Quitar de la canasta'
+                            : 'Añadir a la canasta'
+                    }}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                    @click="emit('rename', { id: file.id, name: file.name })"
+                >
                     <Pencil class="size-4" /> Renombrar
                 </DropdownMenuItem>
-                <DropdownMenuItem @click="emit('share', { id: file.id, name: file.name, type: 'file' })">
+                <DropdownMenuItem
+                    @click="
+                        emit('share', {
+                            id: file.id,
+                            name: file.name,
+                            type: 'file',
+                        })
+                    "
+                >
                     <Share2 class="size-4" /> Compartir
                 </DropdownMenuItem>
                 <DropdownMenuItem @click="toggleStar">

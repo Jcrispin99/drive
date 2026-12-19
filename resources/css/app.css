@@ -192,6 +192,26 @@
     --sidebar: #0e1013;
 }
 
+@theme {
+    --animate-stripes: stripes 0.8s linear infinite;
+
+    @keyframes stripes {
+        to {
+            background-position: 28.28px 0;
+        }
+    }
+}
+
+/* Lemon candy stripes for work in progress. */
+@utility stripes {
+    background-image: repeating-linear-gradient(
+        -45deg,
+        var(--lemon) 0 10px,
+        var(--lemon-deep) 10px 20px
+    );
+    background-size: 28.28px 28.28px;
+}
+
 /* Sticker look: thick ink outline with a hard offset shadow. */
 @utility sticker {
     border-width: 2.5px;
