@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { ChevronRight } from 'lucide-vue-next';
+import DrivePageHeader from '@/components/drive/DrivePageHeader.vue';
 import FileBrowser from '@/components/drive/FileBrowser.vue';
 import NewFolderDialog from '@/components/drive/NewFolderDialog.vue';
 import UploadDropzone from '@/components/drive/UploadDropzone.vue';
 import drive from '@/routes/drive';
 
-const props = defineProps<{
+defineProps<{
     folder: {
         id: number;
         name: string;
@@ -41,10 +42,11 @@ defineOptions({
     <Head :title="folder.name" />
 
     <div class="flex h-full flex-1 flex-col gap-6 overflow-x-auto p-4">
-        <div class="flex items-center justify-between">
-            <div class="min-w-0">
+        <DrivePageHeader :title="folder.name">
+            <template #above>
                 <nav
-                    class="mb-1 flex items-center gap-1 text-sm text-muted-foreground"
+                    aria-label="Ruta de la carpeta"
+                    class="flex flex-wrap items-center gap-1 text-sm font-bold text-muted-foreground"
                 >
                     <Link
                         :href="drive.index().url"
@@ -67,14 +69,11 @@ defineOptions({
                         }}</span>
                     </template>
                 </nav>
-                <h1
-                    class="truncate font-display text-4xl font-extrabold tracking-tight"
-                >
-                    {{ folder.name }}
-                </h1>
-            </div>
-            <NewFolderDialog :parent-id="folder.id" />
-        </div>
+            </template>
+            <template #actions>
+                <NewFolderDialog :parent-id="folder.id" />
+            </template>
+        </DrivePageHeader>
 
         <UploadDropzone :folder-id="folder.id" />
 

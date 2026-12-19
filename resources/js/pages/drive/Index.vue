@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
+import DrivePageHeader from '@/components/drive/DrivePageHeader.vue';
 import FileBrowser from '@/components/drive/FileBrowser.vue';
 import NewFolderDialog from '@/components/drive/NewFolderDialog.vue';
 import UploadDropzone from '@/components/drive/UploadDropzone.vue';
@@ -32,17 +33,14 @@ defineOptions({
     <Head title="Mi Drive" />
 
     <div class="flex h-full flex-1 flex-col gap-6 overflow-x-auto p-4">
-        <div class="flex items-center justify-between">
-            <div>
-                <h1 class="font-display text-4xl font-extrabold tracking-tight">
-                    Mi Drive
-                </h1>
-                <p class="text-sm text-muted-foreground">
-                    Tus archivos y carpetas en un solo lugar.
-                </p>
-            </div>
-            <NewFolderDialog :parent-id="null" />
-        </div>
+        <DrivePageHeader
+            title="Mi Drive"
+            badge="Marca uno por uno o todo de una vez"
+        >
+            <template #actions>
+                <NewFolderDialog :parent-id="null" />
+            </template>
+        </DrivePageHeader>
 
         <UploadDropzone :folder-id="null" />
 

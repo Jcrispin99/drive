@@ -28,7 +28,7 @@ const { isMobile, state } = useSidebar();
                 <DropdownMenuTrigger as-child>
                     <SidebarMenuButton
                         size="lg"
-                        class="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                        class="h-14 rounded-2xl border-[2.5px] border-ink bg-card px-3 shadow-[3px_3px_0_var(--sticker-shadow)] hover:bg-lemon-soft hover:text-foreground data-[state=open]:bg-lemon-soft data-[state=open]:text-foreground"
                         data-test="sidebar-menu-button"
                     >
                         <UserInfo :user="user" />

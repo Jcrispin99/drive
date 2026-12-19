@@ -1,17 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
-import {
-    BookOpen,
-    Clock,
-    FolderGit2,
-    HardDrive,
-    LayoutGrid,
-    Star,
-    Trash2,
-    Users,
-} from 'lucide-vue-next';
 import AppLogo from '@/components/AppLogo.vue';
-import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
 import {
@@ -19,81 +8,36 @@ import {
     SidebarContent,
     SidebarFooter,
     SidebarHeader,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import drive from '@/routes/drive';
-import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-    {
-        title: 'Mi Drive',
-        href: drive.index().url,
-        icon: HardDrive,
-    },
-    {
-        title: 'Compartido conmigo',
-        href: drive.shared.index().url,
-        icon: Users,
-    },
-    {
-        title: 'Recientes',
-        href: drive.recent.index().url,
-        icon: Clock,
-    },
-    {
-        title: 'Favoritos',
-        href: drive.starred.index().url,
-        icon: Star,
-    },
-    {
-        title: 'Papelera',
-        href: drive.trash.index().url,
-        icon: Trash2,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/vue-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#vue',
-        icon: BookOpen,
-    },
+    { title: 'Mi Drive', href: drive.index().url },
+    { title: 'Compartido conmigo', href: drive.shared.index().url },
+    { title: 'Recientes', href: drive.recent.index().url },
+    { title: 'Favoritos', href: drive.starred.index().url },
+    { title: 'Papelera', href: drive.trash.index().url },
 ];
 </script>
 
 <template>
-    <Sidebar collapsible="icon" variant="inset">
-        <SidebarHeader>
-            <SidebarMenu>
-                <SidebarMenuItem>
-                    <SidebarMenuButton size="lg" as-child>
-                        <Link :href="dashboard()">
-                            <AppLogo />
-                        </Link>
-                    </SidebarMenuButton>
-                </SidebarMenuItem>
-            </SidebarMenu>
+    <Sidebar collapsible="offcanvas" class="group-data-[side=left]:border-r-0">
+        <SidebarHeader class="px-5 pt-5 pb-4">
+            <Link
+                :href="drive.index()"
+                class="w-fit rounded-xl focus-visible:ring-[3px] focus-visible:ring-cobalt/50 focus-visible:outline-none"
+            >
+                <AppLogo />
+                <span class="sr-only">Ir a Mi Drive</span>
+            </Link>
         </SidebarHeader>
 
-        <SidebarContent>
+        <SidebarContent class="px-3">
             <NavMain :items="mainNavItems" />
         </SidebarContent>
 
-        <SidebarFooter>
-            <NavFooter :items="footerNavItems" />
+        <SidebarFooter class="p-3">
             <NavUser />
         </SidebarFooter>
     </Sidebar>

@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3';
-import { ref, watch } from 'vue';
+import { Head } from '@inertiajs/vue3';
+import DriveEmptyState from '@/components/drive/DriveEmptyState.vue';
+import DrivePageHeader from '@/components/drive/DrivePageHeader.vue';
 import FileBrowser from '@/components/drive/FileBrowser.vue';
-import { Input } from '@/components/ui/input';
 import drive from '@/routes/drive';
 
-const props = defineProps<{
+defineProps<{
     q: string;
     folders: Array<{ id: number; name: string; starred: boolean }>;
     files: Array<{
@@ -18,16 +18,6 @@ const props = defineProps<{
     }>;
 }>();
 
-const query = ref(props.q);
-let timer: ReturnType<typeof setTimeout> | null = null;
-
-watch(query, (val) => {
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(() => {
-        router.get(drive.search.index.url(), { q: val }, { preserveState: true, replace: true });
-    }, 250);
-});
-
 defineOptions({
     layout: {
         breadcrumbs: [{ title: 'Búsqueda', href: drive.search.index().url }],
@@ -38,11 +28,16 @@ defineOptions({
 <template>
     <Head title="Búsqueda" />
 
-    <div class="flex flex-col gap-4 p-4">
-        <h1 class="text-2xl font-bold">Buscar</h1>
-        <Input v-model="query" placeholder="Nombre de archivo o carpeta…" autofocus />
+    <div class="flex flex-col gap-6 p-4">
+        <DrivePageHeader
+            :title="q === '' ? 'Buscar' : `Resultados para “${q}”`"
+        />
 
         <FileBrowser v-if="q !== ''" :folders="folders" :files="files" />
-        <p v-else class="text-sm text-muted-foreground">Escribe para buscar.</p>
+        <DriveEmptyState
+            v-else
+            title="¿Qué buscas?"
+            description="Escribe en el buscador de arriba."
+        />
     </div>
 </template>

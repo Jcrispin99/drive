@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
+import DrivePageHeader from '@/components/drive/DrivePageHeader.vue';
 import FileBrowser from '@/components/drive/FileBrowser.vue';
 import drive from '@/routes/drive';
 
@@ -25,8 +26,8 @@ defineOptions({
 <template>
     <Head title="Favoritos" />
 
-    <div class="flex flex-col gap-4 p-4">
-        <h1 class="text-2xl font-bold">Favoritos</h1>
+    <div class="flex flex-col gap-6 p-4">
+        <DrivePageHeader title="Favoritos" />
         <FileBrowser :folders="folders" :files="files" />
     </div>
 </template>
