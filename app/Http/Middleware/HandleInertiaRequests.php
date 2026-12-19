@@ -41,6 +41,7 @@ class HandleInertiaRequests extends Middleware
             'driveUpload' => [
                 'maxSizeMb' => config('drive.max_upload_size_mb'),
             ],
+            'driveRetentionDays' => config('drive.retention_days'),
             'auth' => [
                 'user' => $request->user(),
             ],

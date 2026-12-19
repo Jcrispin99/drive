@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ExpiresAfterRetention;
 use Database\Factories\FolderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,12 +16,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Folder extends Model
 {
     /** @use HasFactory<FolderFactory> */
-    use HasFactory, SoftDeletes;
+    use ExpiresAfterRetention, HasFactory, SoftDeletes;
 
     protected function casts(): array
     {
         return [
             'starred_at' => 'datetime',
+            'expires_at' => 'datetime',
         ];
     }
 

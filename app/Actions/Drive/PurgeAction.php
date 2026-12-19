@@ -4,6 +4,7 @@ namespace App\Actions\Drive;
 
 use App\Models\File;
 use App\Models\Folder;
+use App\Models\Share;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -40,6 +41,10 @@ class PurgeAction
             $this->purgeFile($file);
         }
 
+        Share::where('shareable_type', Folder::class)
+            ->whereIn('shareable_id', $descendantIds->concat([$folder->id]))
+            ->delete();
+
         if ($descendantIds->isNotEmpty()) {
             Folder::withTrashed()->whereIn('id', $descendantIds)->forceDelete();
         }
@@ -53,6 +58,7 @@ class PurgeAction
             Storage::disk($version->disk)->delete($version->storage_path);
         }
 
+        $file->shares()->delete();
         $file->forceDelete();
     }
 }

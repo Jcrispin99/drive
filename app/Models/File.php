@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ExpiresAfterRetention;
 use Database\Factories\FileFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,13 +19,14 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class File extends Model
 {
     /** @use HasFactory<FileFactory> */
-    use HasFactory, SoftDeletes;
+    use ExpiresAfterRetention, HasFactory, SoftDeletes;
 
     protected function casts(): array
     {
         return [
             'size' => 'integer',
             'starred_at' => 'datetime',
+            'expires_at' => 'datetime',
             'last_accessed_at' => 'datetime',
         ];
     }

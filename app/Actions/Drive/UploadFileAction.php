@@ -88,6 +88,8 @@ class UploadFileAction
                 'uploaded_by' => $user->id,
             ]);
 
+            // A new upload restarts the retention countdown.
+            $file->expires_at = File::retentionEndsAt();
             $file->update([
                 'current_version_id' => $version->id,
                 'size' => $version->size,
