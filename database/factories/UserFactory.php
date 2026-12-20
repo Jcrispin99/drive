@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\User;
+use App\Plan;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -33,7 +34,41 @@ class UserFactory extends Factory
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
+            'plan' => Plan::Trial,
+            'plan_ends_at' => now()->addDays(7),
         ];
+    }
+
+    /**
+     * Indicate that the account is on the paid plan for the next month.
+     */
+    public function basic(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'plan' => Plan::Basic,
+            'plan_ends_at' => now()->addMonth(),
+        ]);
+    }
+
+    /**
+     * Indicate that the account's plan has run out.
+     */
+    public function expired(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'plan_ends_at' => now()->subMinute(),
+        ]);
+    }
+
+    /**
+     * Indicate that the account was never given a plan.
+     */
+    public function withoutPlan(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'plan' => null,
+            'plan_ends_at' => null,
+        ]);
     }
 
     /**

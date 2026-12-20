@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Plan;
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -49,6 +50,14 @@ class User extends Authenticatable
         }
 
         return $this->forceFill(['plan' => Plan::Trial, 'plan_ends_at' => now()->addDays($trialDays)]);
+    }
+
+    /**
+     * When an item this account creates now gets deleted. An account without a plan keeps items as long as a trial does.
+     */
+    public function retentionEndsAt(): CarbonInterface
+    {
+        return now()->addDays(($this->plan ?? Plan::Trial)->retentionDays());
     }
 
     public function hasActivePlan(): bool
