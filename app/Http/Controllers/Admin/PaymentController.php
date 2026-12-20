@@ -17,7 +17,7 @@ class PaymentController extends Controller
         $recordPayment->execute(
             customer: $user,
             recorder: $request->user(),
-            months: $request->integer('months'),
+            endsAt: $request->endsAt(),
             amountCents: $request->amountCents(),
             method: $request->enum('method', PaymentMethod::class),
             reference: $request->string('reference')->toString() ?: null,

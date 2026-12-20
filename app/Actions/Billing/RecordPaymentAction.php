@@ -14,26 +14,22 @@ use Illuminate\Support\Facades\DB;
 class RecordPaymentAction
 {
     /**
-     * Records a hand-taken payment and puts the account on Básico for the months paid.
-     * Months paid before the current Básico period ends are added after it; otherwise,
-     * or when that period has no end date, they start today.
+     * Records a hand-taken payment and puts the account on Básico until the day it pays for.
      */
     public function execute(
         User $customer,
         User $recorder,
-        int $months,
+        CarbonInterface $endsAt,
         int $amountCents,
         PaymentMethod $method,
         ?string $reference,
     ): Payment {
-        return DB::transaction(function () use ($customer, $recorder, $months, $amountCents, $method, $reference): Payment {
+        return DB::transaction(function () use ($customer, $recorder, $endsAt, $amountCents, $method, $reference): Payment {
             $renewsActiveBasic = $customer->plan === Plan::Basic && $customer->hasActivePlan();
-
-            $paidFrom = ($renewsActiveBasic ? $customer->plan_ends_at : null) ?? now();
 
             $customer->forceFill([
                 'plan' => Plan::Basic,
-                'plan_ends_at' => $paidFrom->addMonthsNoOverflow($months),
+                'plan_ends_at' => $endsAt,
             ])->save();
 
             if (! $renewsActiveBasic) {
@@ -46,8 +42,7 @@ class RecordPaymentAction
                 'amount_cents' => $amountCents,
                 'method' => $method,
                 'reference' => $reference,
-                'months' => $months,
-                'plan_ends_at' => $customer->plan_ends_at,
+                'plan_ends_at' => $endsAt,
             ]);
         });
     }

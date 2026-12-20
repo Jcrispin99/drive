@@ -25,7 +25,6 @@ class PaymentFactory extends Factory
             'amount_cents' => 1000,
             'method' => fake()->randomElement(PaymentMethod::cases()),
             'reference' => null,
-            'months' => 1,
             'plan_ends_at' => now()->addMonth(),
         ];
     }

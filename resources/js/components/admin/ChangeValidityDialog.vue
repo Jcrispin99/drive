@@ -23,24 +23,16 @@ const props = defineProps<{
         endsAt: string | null;
         active: boolean;
     };
-    timeZone: string;
+    lastDay: string | null;
+    today: string;
 }>();
 
 const emit = defineEmits<{ close: [] }>();
 
-// en-CA writes dates as YYYY-MM-DD, the format date inputs use.
-const inputDate = (date: Date) =>
-    date.toLocaleDateString('en-CA', { timeZone: props.timeZone });
-
-const today = inputDate(new Date());
-
 const open = ref(true);
 const form = useForm({
     no_end: props.account.endsAt === null,
-    ends_on:
-        props.account.active && props.account.endsAt
-            ? inputDate(new Date(props.account.endsAt))
-            : '',
+    ends_on: props.account.active ? (props.lastDay ?? '') : '',
 });
 
 const choices = [

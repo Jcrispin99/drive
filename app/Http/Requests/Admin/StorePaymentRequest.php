@@ -2,12 +2,16 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Concerns\LastDayValidationRules;
 use App\PaymentMethod;
+use Carbon\CarbonInterface;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StorePaymentRequest extends FormRequest
 {
+    use LastDayValidationRules;
+
     /**
      * Admins only; the route's can:admin middleware already checks it.
      */
@@ -22,7 +26,7 @@ class StorePaymentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'months' => ['required', 'integer', 'between:1,12'],
+            'ends_on' => $this->lastDayRules(),
             'amount' => ['required', 'numeric', 'between:0,10000'],
             'method' => ['required', Rule::enum(PaymentMethod::class)],
             'reference' => ['nullable', 'string', 'max:100'],
@@ -35,11 +39,16 @@ class StorePaymentRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'months.between' => 'Se pueden pagar de 1 a 12 meses.',
+            ...$this->lastDayMessages(),
             'amount.between' => 'El monto debe estar entre S/ 0 y S/ 10 000.',
             'method.enum' => 'Elige efectivo, Yape, Plin o transferencia.',
             'reference.max' => 'La referencia no debe pasar de 100 caracteres.',
         ];
+    }
+
+    public function endsAt(): CarbonInterface
+    {
+        return $this->endOfLastDay();
     }
 
     /**

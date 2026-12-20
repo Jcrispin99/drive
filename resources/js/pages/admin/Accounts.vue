@@ -20,6 +20,7 @@ type Account = {
     active: boolean;
     storageUsed: number;
     storageQuota: number;
+    renewsUntil: string;
     lastPaymentAt: string | null;
 };
 
@@ -31,7 +32,7 @@ const props = defineProps<{
         amount: number;
         method: string;
         reference: string | null;
-        months: number;
+        endsAt: string;
         recordedBy: string | null;
         createdAt: string;
     }>;
@@ -64,6 +65,10 @@ const shortDate = (iso: string) =>
         year: 'numeric',
         timeZone: props.timeZone,
     });
+
+// en-CA writes dates as YYYY-MM-DD, the format date inputs use.
+const inputDate = (date: Date) =>
+    date.toLocaleDateString('en-CA', { timeZone: props.timeZone });
 
 function planNote(account: Account): string {
     if (!account.plan) {
@@ -231,10 +236,9 @@ function suspendAccount(account: Account) {
                     <span class="w-24 font-display text-lg font-extrabold"
                         >S/ {{ payment.amount }}</span
                     >
-                    <span class="w-40"
-                        >{{ payment.method }} ·
-                        {{ payment.months }}
-                        {{ payment.months === 1 ? 'mes' : 'meses' }}</span
+                    <span class="w-56"
+                        >{{ payment.method }} · hasta el
+                        {{ shortDate(payment.endsAt) }}</span
                     >
                     <span class="w-40 text-muted-foreground">{{
                         payment.reference ?? '—'
@@ -249,6 +253,7 @@ function suspendAccount(account: Account) {
         <RecordPaymentDialog
             v-if="paying"
             :account="paying"
+            :today="inputDate(new Date())"
             :monthly-price="monthlyPrice"
             :payment-methods="paymentMethods"
             @close="paying = null"
@@ -256,7 +261,11 @@ function suspendAccount(account: Account) {
         <ChangeValidityDialog
             v-if="changingValidity"
             :account="changingValidity"
-            :time-zone="timeZone"
+            :last-day="
+                changingValidity.endsAt &&
+                inputDate(new Date(changingValidity.endsAt))
+            "
+            :today="inputDate(new Date())"
             @close="changingValidity = null"
         />
     </div>

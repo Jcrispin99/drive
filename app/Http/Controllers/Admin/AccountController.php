@@ -27,6 +27,7 @@ class AccountController extends Controller
                 'email' => $user->email,
                 'createdAt' => $user->created_at->toIso8601String(),
                 ...$user->planSummary(),
+                'renewsUntil' => $user->renewsUntil(),
                 'lastPaymentAt' => $user->last_payment_at?->toIso8601String(),
             ]);
 
@@ -42,7 +43,7 @@ class AccountController extends Controller
                 'amount' => $payment->amount_cents / 100,
                 'method' => $payment->method->label(),
                 'reference' => $payment->reference,
-                'months' => $payment->months,
+                'endsAt' => $payment->plan_ends_at->toIso8601String(),
                 'recordedBy' => $payment->recorder?->name,
                 'createdAt' => $payment->created_at->toIso8601String(),
             ]);

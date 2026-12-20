@@ -88,6 +88,17 @@ class User extends Authenticatable
     }
 
     /**
+     * The last day one more month of Básico would give, as a local date: what the payment form suggests.
+     * It counts from the end of the current Básico period, or from today when there is none ahead.
+     */
+    public function renewsUntil(): string
+    {
+        $paidFrom = $this->plan === Plan::Basic && $this->plan_ends_at?->isFuture() ? $this->plan_ends_at : now();
+
+        return $paidFrom->setTimezone(config('drive.timezone'))->addMonthNoOverflow()->toDateString();
+    }
+
+    /**
      * Bytes stored for this account, counting every version and the trash, since all of them take disk space.
      */
     public function storageUsedBytes(): int

@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Concerns\LastDayValidationRules;
 use Carbon\CarbonInterface;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateValidityRequest extends FormRequest
 {
+    use LastDayValidationRules;
+
     /**
      * Admins only; the route's can:admin middleware already checks it.
      */
@@ -25,12 +28,7 @@ class UpdateValidityRequest extends FormRequest
     {
         return [
             'no_end' => ['required', 'boolean'],
-            'ends_on' => [
-                Rule::excludeIf($this->boolean('no_end')),
-                'required',
-                'date_format:Y-m-d',
-                'after_or_equal:'.now(config('drive.timezone'))->toDateString(),
-            ],
+            'ends_on' => [Rule::excludeIf($this->boolean('no_end')), ...$this->lastDayRules()],
         ];
     }
 
@@ -39,22 +37,11 @@ class UpdateValidityRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
-            'ends_on.required' => 'Elige hasta qué día tendrá acceso.',
-            'ends_on.date_format' => 'Elige una fecha válida.',
-            'ends_on.after_or_equal' => 'Elige hoy o una fecha futura. Para cortar el acceso ahora, usa Suspender.',
-        ];
+        return $this->lastDayMessages();
     }
 
-    /**
-     * The chosen day counts whole in local time; dates are stored in UTC.
-     */
     public function endsAt(): ?CarbonInterface
     {
-        if ($this->boolean('no_end')) {
-            return null;
-        }
-
-        return $this->date('ends_on', 'Y-m-d', config('drive.timezone'))->endOfDay()->utc();
+        return $this->boolean('no_end') ? null : $this->endOfLastDay();
     }
 }

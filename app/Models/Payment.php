@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'recorded_by', 'amount_cents', 'method', 'reference', 'months', 'plan_ends_at'])]
+#[Fillable(['user_id', 'recorded_by', 'amount_cents', 'method', 'reference', 'plan_ends_at'])]
 class Payment extends Model
 {
     /** @use HasFactory<PaymentFactory> */
@@ -20,7 +20,6 @@ class Payment extends Model
         return [
             'amount_cents' => 'integer',
             'method' => PaymentMethod::class,
-            'months' => 'integer',
             'plan_ends_at' => 'datetime',
         ];
     }

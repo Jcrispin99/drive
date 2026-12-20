@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -15,7 +15,13 @@ import { Label } from '@/components/ui/label';
 import { store } from '@/routes/admin/accounts/payments';
 
 const props = defineProps<{
-    account: { id: number; name: string; email: string };
+    account: {
+        id: number;
+        name: string;
+        email: string;
+        renewsUntil: string;
+    };
+    today: string;
     monthlyPrice: number;
     paymentMethods: Array<{ value: string; label: string }>;
 }>();
@@ -24,32 +30,17 @@ const emit = defineEmits<{ close: [] }>();
 
 const open = ref(true);
 const form = useForm({
-    months: 1,
+    ends_on: props.account.renewsUntil,
     amount: props.monthlyPrice,
     method: 'yape',
     reference: '',
 });
-
-const amountTouched = ref(false);
-
-watch(
-    () => form.months,
-    (months) => {
-        if (!amountTouched.value) {
-            form.amount = Number(months) * props.monthlyPrice;
-        }
-    },
-);
 
 watch(open, (isOpen) => {
     if (!isOpen) {
         emit('close');
     }
 });
-
-const monthOptions = computed(() =>
-    Array.from({ length: 12 }, (_, index) => index + 1),
-);
 
 function submit() {
     form.post(store.url({ user: props.account.id }), {
@@ -68,33 +59,27 @@ function submit() {
                 <DialogTitle>Registrar pago</DialogTitle>
                 <DialogDescription>
                     {{ account.name }} · {{ account.email }}. Al guardar tendrá
-                    Básico por los meses pagados, que se suman a los que le
-                    queden de ese plan.
+                    Básico hasta el día que elijas.
                 </DialogDescription>
             </DialogHeader>
             <form class="flex flex-col gap-4" @submit.prevent="submit">
                 <div class="grid grid-cols-2 gap-3">
                     <div class="flex flex-col gap-2">
-                        <Label for="payment-months">Meses</Label>
-                        <select
-                            id="payment-months"
-                            v-model.number="form.months"
-                            class="h-10 rounded-xl border-[2.5px] border-ink bg-card px-3 text-sm font-semibold"
+                        <Label for="payment-ends-on"
+                            >Último día con acceso</Label
                         >
-                            <option
-                                v-for="months in monthOptions"
-                                :key="months"
-                                :value="months"
-                            >
-                                {{ months }}
-                                {{ months === 1 ? 'mes' : 'meses' }}
-                            </option>
-                        </select>
+                        <Input
+                            id="payment-ends-on"
+                            v-model="form.ends_on"
+                            type="date"
+                            :min="today"
+                            required
+                        />
                         <p
-                            v-if="form.errors.months"
+                            v-if="form.errors.ends_on"
                             class="text-sm text-destructive"
                         >
-                            {{ form.errors.months }}
+                            {{ form.errors.ends_on }}
                         </p>
                     </div>
                     <div class="flex flex-col gap-2">
@@ -105,7 +90,6 @@ function submit() {
                             type="number"
                             min="0"
                             step="0.01"
-                            @input="amountTouched = true"
                         />
                         <p
                             v-if="form.errors.amount"

@@ -66,6 +66,7 @@ class AccountsTest extends TestCase
                 ->where('payments.0.amount', 20)
                 ->where('payments.0.method', 'Efectivo')
                 ->where('payments.0.customer', 'ana@example.com')
+                ->where('payments.0.endsAt', now()->addMonth()->toIso8601String())
                 ->where('monthlyPrice', 10)
                 ->where('timeZone', 'America/Lima')
                 ->has('paymentMethods', 4));
@@ -80,68 +81,83 @@ class AccountsTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->has('payments', 30));
     }
 
-    public function test_a_payment_moves_a_trial_account_to_basic_for_the_months_paid(): void
+    public function test_a_payment_moves_a_trial_account_to_basic_until_the_chosen_day(): void
     {
+        $this->travelTo('2026-12-20 15:00:00');
         $admin = User::factory()->admin()->create();
-        $customer = User::factory()->create();
+        $customer = User::factory()->create(['name' => 'Ana']);
 
         $this->actingAs($admin)->post(route('admin.accounts.payments.store', $customer), [
-            'months' => 2,
+            'ends_on' => '2027-02-15',
             'amount' => 19.99,
             'method' => 'yape',
             'reference' => '  OP-123 ',
-        ])->assertRedirect()->assertSessionHasNoErrors();
+        ])->assertRedirect()
+            ->assertSessionHasNoErrors()
+            ->assertInertiaFlash('toast.message', 'Pago registrado. Ana tiene Básico hasta el 15 de febrero de 2027.');
 
         $customer->refresh();
         $this->assertSame(Plan::Basic, $customer->plan);
-        $this->assertEquals(now()->addMonthsNoOverflow(2), $customer->plan_ends_at);
+        $this->assertSame('2027-02-16 04:59:59', $customer->plan_ends_at->toDateTimeString());
         $payment = Payment::sole();
         $this->assertTrue($payment->user->is($customer));
         $this->assertTrue($payment->recorder->is($admin));
         $this->assertSame(1999, $payment->amount_cents);
         $this->assertSame(PaymentMethod::Yape, $payment->method);
         $this->assertSame('OP-123', $payment->reference);
-        $this->assertSame(2, $payment->months);
         $this->assertEquals($customer->plan_ends_at, $payment->plan_ends_at);
     }
 
-    public function test_paying_while_on_basic_adds_the_months_after_the_current_end(): void
+    public function test_the_suggested_last_day_is_a_month_after_the_current_basic_end(): void
     {
-        $customer = User::factory()->create(['plan' => Plan::Basic, 'plan_ends_at' => now()->addDays(10)]);
+        $this->travelTo('2026-12-20 15:00:00');
 
-        $this->recordPayment($customer, months: 1);
-
-        $this->assertEquals(now()->addDays(10)->addMonthsNoOverflow(1), $customer->refresh()->plan_ends_at);
+        $this->assertSuggestedLastDay('2027-02-10', ['plan' => Plan::Basic, 'plan_ends_at' => '2027-01-11 04:59:59']);
     }
 
-    public function test_paying_after_basic_ran_out_counts_from_today(): void
+    public function test_the_suggested_last_day_is_a_month_from_today_without_a_basic_end_ahead(): void
     {
-        $customer = User::factory()->basic()->expired()->create();
+        $this->travelTo('2026-12-21 02:00:00');
 
-        $this->recordPayment($customer, months: 1);
-
-        $this->assertEquals(now()->addMonthsNoOverflow(1), $customer->refresh()->plan_ends_at);
+        $this->assertSuggestedLastDay('2027-01-20', ['plan' => Plan::Basic, 'plan_ends_at' => now()->subDays(10)]);
+        $this->assertSuggestedLastDay('2027-01-20', ['plan' => Plan::Basic, 'plan_ends_at' => null]);
+        $this->assertSuggestedLastDay('2027-01-20', ['plan' => Plan::Trial, 'plan_ends_at' => now()->addDays(5)]);
+        $this->assertSuggestedLastDay('2027-01-20', ['plan' => null, 'plan_ends_at' => null]);
     }
 
-    public function test_paying_on_basic_without_end_date_gives_it_one_counted_from_today(): void
+    public function test_the_suggested_last_day_stays_inside_a_shorter_month(): void
+    {
+        $this->travelTo('2027-01-31 15:00:00');
+
+        $this->assertSuggestedLastDay('2027-02-28', []);
+    }
+
+    public function test_a_payment_gives_an_end_date_to_a_basic_account_that_had_none(): void
     {
         $customer = User::factory()->create(['plan' => Plan::Basic, 'plan_ends_at' => null]);
 
-        $this->recordPayment($customer, months: 1);
+        $this->recordPayment($customer);
 
-        $this->assertEquals(now()->addMonthsNoOverflow(1), $customer->refresh()->plan_ends_at);
+        $this->assertNotNull($customer->refresh()->plan_ends_at);
         $this->assertEquals($customer->plan_ends_at, Payment::sole()->plan_ends_at);
         $this->assertNull(Payment::sole()->reference);
     }
 
-    public function test_recording_a_payment_tells_until_when_the_account_has_access(): void
+    public function test_older_payments_without_an_end_date_get_it_from_the_months_paid(): void
     {
-        $this->travelTo('2026-12-21 02:00:00');
-        $customer = User::factory()->create(['name' => 'Ana']);
+        $fillEndDates = require database_path('migrations/2026_12_20_194131_fill_missing_plan_ends_at_on_payments.php');
+        $dropMonths = require database_path('migrations/2026_12_20_194132_drop_months_from_payments_table.php');
+        $openEnded = Payment::factory()->create(['plan_ends_at' => null, 'created_at' => '2026-12-31 19:18:33']);
+        $dated = Payment::factory()->create(['plan_ends_at' => '2027-05-01 00:00:00']);
 
-        $this->actingAs(User::factory()->admin()->create())
-            ->post(route('admin.accounts.payments.store', $customer), ['months' => 1, 'amount' => 10, 'method' => 'cash'])
-            ->assertInertiaFlash('toast.message', 'Pago registrado. Ana tiene Básico hasta el 20 de enero de 2027.');
+        $dropMonths->down();
+        Payment::query()->update(['months' => 2]);
+        $fillEndDates->up();
+        $dropMonths->up();
+
+        $this->assertSame('2027-02-28 19:18:33', $openEnded->refresh()->plan_ends_at->toDateTimeString());
+        $this->assertSame('2027-05-01 00:00:00', $dated->refresh()->plan_ends_at->toDateTimeString());
+        $this->assertArrayNotHasKey('months', $dated->getAttributes());
     }
 
     public function test_moving_to_basic_keeps_what_the_account_has_for_thirty_days(): void
@@ -154,7 +170,7 @@ class AccountsTest extends TestCase
         $folder = Folder::factory()->for($customer)->create(['expires_at' => now()->addDays(3)]);
         $strangerFile = File::factory()->create(['expires_at' => now()->addDays(3)]);
 
-        $this->recordPayment($customer, months: 1);
+        $this->recordPayment($customer);
 
         $this->assertEquals(now()->addDays(30), $soonFile->refresh()->expires_at);
         $this->assertEquals(now()->addDays(30), $trashedFile->refresh()->expires_at);
@@ -168,37 +184,44 @@ class AccountsTest extends TestCase
         $customer = User::factory()->basic()->create();
         $file = File::factory()->for($customer)->create(['expires_at' => now()->addDays(3)]);
 
-        $this->recordPayment($customer, months: 1);
+        $this->recordPayment($customer);
 
         $this->assertEquals(now()->addDays(3), $file->refresh()->expires_at);
     }
 
-    public function test_a_payment_needs_months_amount_and_a_known_method(): void
+    public function test_a_payment_needs_a_last_day_an_amount_and_a_known_method(): void
     {
         $customer = User::factory()->create();
 
         $this->actingAs(User::factory()->admin()->create())
             ->post(route('admin.accounts.payments.store', $customer), [
-                'months' => 0,
+                'ends_on' => '',
                 'amount' => -1,
                 'method' => 'bitcoin',
                 'reference' => str_repeat('x', 101),
-            ])->assertSessionHasErrors(['months', 'amount', 'method', 'reference']);
+            ])->assertSessionHasErrors([
+                'ends_on' => 'Elige hasta qué día tendrá acceso.',
+                'amount',
+                'method',
+                'reference',
+            ]);
 
         $this->assertDatabaseCount('payments', 0);
         $this->assertSame(Plan::Trial, $customer->refresh()->plan);
     }
 
-    public function test_a_payment_allows_up_to_twelve_months(): void
+    public function test_a_payment_cannot_end_before_today(): void
     {
         $customer = User::factory()->create();
 
         $this->actingAs(User::factory()->admin()->create())
             ->post(route('admin.accounts.payments.store', $customer), [
-                'months' => 13,
-                'amount' => 130,
+                'ends_on' => now()->subDays(2)->toDateString(),
+                'amount' => 10,
                 'method' => 'cash',
-            ])->assertSessionHasErrors('months');
+            ])->assertSessionHasErrors('ends_on');
+
+        $this->assertDatabaseCount('payments', 0);
     }
 
     public function test_only_admins_record_payments(): void
@@ -207,7 +230,7 @@ class AccountsTest extends TestCase
 
         $this->actingAs(User::factory()->create())
             ->post(route('admin.accounts.payments.store', $customer), [
-                'months' => 1,
+                'ends_on' => now()->addMonth()->toDateString(),
                 'amount' => 10,
                 'method' => 'cash',
             ])->assertForbidden();
@@ -349,12 +372,27 @@ class AccountsTest extends TestCase
             ->put(route('admin.accounts.validity.update', $customer), $input);
     }
 
-    protected function recordPayment(User $customer, int $months): void
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    protected function assertSuggestedLastDay(string $expected, array $attributes): void
+    {
+        $customer = User::factory()->create($attributes);
+
+        $this->actingAs(User::factory()->admin()->create(['created_at' => now()->subYear()]))
+            ->get(route('admin.accounts.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where(
+                'accounts',
+                fn ($accounts): bool => $accounts->firstWhere('id', $customer->id)['renewsUntil'] === $expected,
+            ));
+    }
+
+    protected function recordPayment(User $customer): void
     {
         $this->actingAs(User::factory()->admin()->create())
             ->post(route('admin.accounts.payments.store', $customer), [
-                'months' => $months,
-                'amount' => 10 * $months,
+                'ends_on' => now()->addMonth()->toDateString(),
+                'amount' => 10,
                 'method' => 'cash',
             ])->assertSessionHasNoErrors();
     }
