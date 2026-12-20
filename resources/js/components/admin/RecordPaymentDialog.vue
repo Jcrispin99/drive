@@ -67,8 +67,9 @@ function submit() {
             <DialogHeader>
                 <DialogTitle>Registrar pago</DialogTitle>
                 <DialogDescription>
-                    {{ account.name }} · {{ account.email }}. Al guardar pasa a
-                    Básico por los meses pagados.
+                    {{ account.name }} · {{ account.email }}. Al guardar tendrá
+                    Básico por los meses pagados, que se suman a los que le
+                    queden de ese plan.
                 </DialogDescription>
             </DialogHeader>
             <form class="flex flex-col gap-4" @submit.prevent="submit">

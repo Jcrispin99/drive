@@ -13,6 +13,9 @@ return [
     // Space a trial account may fill, counting old versions and the trash.
     'trial_storage_gb' => (int) env('DRIVE_TRIAL_STORAGE_GB', 2),
 
+    // Where the customers are: an account's last day ends at midnight here. Dates are stored in UTC.
+    'timezone' => env('DRIVE_TIMEZONE', 'America/Lima'),
+
     // The paid plan, charged by hand (cash, Yape, Plin or bank transfer).
     'basic' => [
         'monthly_price' => (int) env('DRIVE_BASIC_MONTHLY_PRICE', 10),

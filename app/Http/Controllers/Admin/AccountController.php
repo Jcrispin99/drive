@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\UpdateValidityRequest;
 use App\Models\Payment;
 use App\Models\User;
 use App\PaymentMethod;
@@ -49,10 +50,25 @@ class AccountController extends Controller
         return Inertia::render('admin/Accounts', [
             'accounts' => $accounts,
             'payments' => $payments,
+            'timeZone' => config('drive.timezone'),
             'monthlyPrice' => config('drive.basic.monthly_price'),
             'paymentMethods' => collect(PaymentMethod::cases())
                 ->map(fn (PaymentMethod $method): array => ['value' => $method->value, 'label' => $method->label()]),
         ]);
+    }
+
+    /**
+     * Sets the last day of the account's current plan, or leaves it without one.
+     */
+    public function updateValidity(UpdateValidityRequest $request, User $user): RedirectResponse
+    {
+        abort_if($user->plan === null, 422, 'Esta cuenta todavía no tiene plan. Registra un pago primero.');
+
+        $user->forceFill(['plan_ends_at' => $request->endsAt()])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "{$user->name} tiene {$user->planWithEnd()}."]);
+
+        return back();
     }
 
     /**

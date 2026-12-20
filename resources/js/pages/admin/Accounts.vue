@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import ChangeValidityDialog from '@/components/admin/ChangeValidityDialog.vue';
 import RecordPaymentDialog from '@/components/admin/RecordPaymentDialog.vue';
 import DrivePageHeader from '@/components/drive/DrivePageHeader.vue';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,7 @@ const props = defineProps<{
         recordedBy: string | null;
         createdAt: string;
     }>;
+    timeZone: string;
     monthlyPrice: number;
     paymentMethods: Array<{ value: string; label: string }>;
 }>();
@@ -47,6 +49,7 @@ defineOptions({
 const page = usePage();
 const currentUserId = computed(() => page.props.auth.user.id);
 const paying = ref<Account | null>(null);
+const changingValidity = ref<Account | null>(null);
 
 const totals = computed(() => ({
     basic: props.accounts.filter((a) => a.active && a.code === 'basic').length,
@@ -59,6 +62,7 @@ const shortDate = (iso: string) =>
         day: 'numeric',
         month: 'short',
         year: 'numeric',
+        timeZone: props.timeZone,
     });
 
 function planNote(account: Account): string {
@@ -78,7 +82,7 @@ function planNote(account: Account): string {
 function suspendAccount(account: Account) {
     if (
         !window.confirm(
-            `¿Suspender a ${account.name}? No podrá entrar a su drive hasta que registres un pago.`,
+            `¿Suspender a ${account.name}? No podrá entrar a su drive hasta que registres un pago o cambies su vigencia.`,
         )
     ) {
         return;
@@ -154,6 +158,14 @@ function suspendAccount(account: Account) {
                     <span class="text-xs font-semibold text-muted-foreground">{{
                         planNote(account)
                     }}</span>
+                    <button
+                        v-if="account.plan"
+                        type="button"
+                        class="w-fit cursor-pointer rounded-sm text-xs font-bold text-cobalt underline underline-offset-2 outline-none hover:no-underline focus-visible:ring-[3px] focus-visible:ring-cobalt/50"
+                        @click="changingValidity = account"
+                    >
+                        Cambiar vigencia
+                    </button>
                 </div>
 
                 <div class="flex flex-col text-sm">
@@ -240,6 +252,12 @@ function suspendAccount(account: Account) {
             :monthly-price="monthlyPrice"
             :payment-methods="paymentMethods"
             @close="paying = null"
+        />
+        <ChangeValidityDialog
+            v-if="changingValidity"
+            :account="changingValidity"
+            :time-zone="timeZone"
+            @close="changingValidity = null"
         />
     </div>
 </template>

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\PaymentMethod;
 use App\Plan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -66,6 +67,7 @@ class AccountsTest extends TestCase
                 ->where('payments.0.method', 'Efectivo')
                 ->where('payments.0.customer', 'ana@example.com')
                 ->where('monthlyPrice', 10)
+                ->where('timeZone', 'America/Lima')
                 ->has('paymentMethods', 4));
     }
 
@@ -121,15 +123,25 @@ class AccountsTest extends TestCase
         $this->assertEquals(now()->addMonthsNoOverflow(1), $customer->refresh()->plan_ends_at);
     }
 
-    public function test_paying_on_basic_without_end_date_keeps_it_without_end_date(): void
+    public function test_paying_on_basic_without_end_date_gives_it_one_counted_from_today(): void
     {
         $customer = User::factory()->create(['plan' => Plan::Basic, 'plan_ends_at' => null]);
 
         $this->recordPayment($customer, months: 1);
 
-        $this->assertNull($customer->refresh()->plan_ends_at);
-        $this->assertNull(Payment::sole()->plan_ends_at);
+        $this->assertEquals(now()->addMonthsNoOverflow(1), $customer->refresh()->plan_ends_at);
+        $this->assertEquals($customer->plan_ends_at, Payment::sole()->plan_ends_at);
         $this->assertNull(Payment::sole()->reference);
+    }
+
+    public function test_recording_a_payment_tells_until_when_the_account_has_access(): void
+    {
+        $this->travelTo('2026-12-21 02:00:00');
+        $customer = User::factory()->create(['name' => 'Ana']);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('admin.accounts.payments.store', $customer), ['months' => 1, 'amount' => 10, 'method' => 'cash'])
+            ->assertInertiaFlash('toast.message', 'Pago registrado. Ana tiene Básico hasta el 20 de enero de 2027.');
     }
 
     public function test_moving_to_basic_keeps_what_the_account_has_for_thirty_days(): void
@@ -235,6 +247,89 @@ class AccountsTest extends TestCase
         $this->assertTrue($customer->refresh()->hasActivePlan());
     }
 
+    public function test_an_admin_sets_the_last_day_of_an_account_and_it_counts_whole_in_peru(): void
+    {
+        $this->travelTo('2026-12-20 15:00:00');
+        $customer = User::factory()->create(['name' => 'Ana', 'plan' => Plan::Basic, 'plan_ends_at' => null]);
+
+        $this->setValidity($customer, ['no_end' => false, 'ends_on' => '2027-01-20'])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors()
+            ->assertInertiaFlash('toast.message', 'Ana tiene Básico hasta el 20 de enero de 2027.');
+
+        $this->assertSame('2027-01-21 04:59:59', $customer->refresh()->plan_ends_at->toDateTimeString());
+        $this->assertSame(Plan::Basic, $customer->plan);
+    }
+
+    public function test_an_admin_extends_a_trial_without_moving_it_to_basic(): void
+    {
+        $customer = User::factory()->expired()->create();
+
+        $this->setValidity($customer, ['no_end' => false, 'ends_on' => now()->addDays(5)->toDateString()])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(Plan::Trial, $customer->refresh()->plan);
+        $this->actingAs($customer)->get(route('drive.index'))->assertOk();
+    }
+
+    public function test_an_admin_leaves_an_account_without_end_date(): void
+    {
+        $customer = User::factory()->basic()->expired()->create(['name' => 'Ana']);
+
+        $this->setValidity($customer, ['no_end' => true, 'ends_on' => ''])
+            ->assertSessionHasNoErrors()
+            ->assertInertiaFlash('toast.message', 'Ana tiene Básico sin vencimiento.');
+
+        $this->assertNull($customer->refresh()->plan_ends_at);
+        $this->assertTrue($customer->hasActivePlan());
+    }
+
+    public function test_an_empty_date_is_rejected_instead_of_leaving_the_account_without_end_date(): void
+    {
+        $customer = User::factory()->basic()->create();
+        $endsAt = $customer->plan_ends_at;
+
+        $this->setValidity($customer, ['no_end' => false, 'ends_on' => ''])->assertSessionHasErrors('ends_on');
+        $this->setValidity($customer, ['ends_on' => ''])->assertSessionHasErrors('no_end');
+        $this->setValidity($customer, ['no_end' => false, 'ends_on' => '+1 month'])
+            ->assertSessionHasErrors(['ends_on' => 'Elige una fecha válida.']);
+
+        $this->assertEquals($endsAt, $customer->refresh()->plan_ends_at);
+    }
+
+    public function test_the_last_day_can_be_today_in_peru_but_not_before(): void
+    {
+        $this->travelTo('2026-12-21 02:00:00');
+        $customer = User::factory()->basic()->create();
+
+        $this->setValidity($customer, ['no_end' => false, 'ends_on' => '2026-12-19'])
+            ->assertSessionHasErrors(['ends_on' => 'Elige hoy o una fecha futura. Para cortar el acceso ahora, usa Suspender.']);
+        $this->setValidity($customer, ['no_end' => false, 'ends_on' => '2026-12-20'])->assertSessionHasNoErrors();
+
+        $this->assertSame('2026-12-21 04:59:59', $customer->refresh()->plan_ends_at->toDateTimeString());
+    }
+
+    public function test_an_account_without_a_plan_has_no_validity_to_change(): void
+    {
+        $customer = User::factory()->withoutPlan()->create();
+
+        $this->setValidity($customer, ['no_end' => false, 'ends_on' => now()->addMonth()->toDateString()])
+            ->assertUnprocessable();
+
+        $this->assertNull($customer->refresh()->plan_ends_at);
+    }
+
+    public function test_only_admins_change_validity(): void
+    {
+        $customer = User::factory()->basic()->create();
+
+        $this->actingAs($customer)
+            ->put(route('admin.accounts.validity.update', $customer), ['no_end' => true])
+            ->assertForbidden();
+
+        $this->assertNotNull($customer->refresh()->plan_ends_at);
+    }
+
     public function test_the_make_admin_command_grants_access_by_email(): void
     {
         $user = User::factory()->create(['email' => 'dueno@example.com']);
@@ -243,6 +338,15 @@ class AccountsTest extends TestCase
         $this->artisan('drive:make-admin', ['email' => 'nadie@example.com'])->assertFailed();
 
         $this->assertTrue($user->refresh()->is_admin);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    protected function setValidity(User $customer, array $input): TestResponse
+    {
+        return $this->actingAs(User::factory()->admin()->create())
+            ->put(route('admin.accounts.validity.update', $customer), $input);
     }
 
     protected function recordPayment(User $customer, int $months): void

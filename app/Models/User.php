@@ -78,6 +78,16 @@ class User extends Authenticatable
     }
 
     /**
+     * The plan and its last day in the customers' time zone, e.g. "Básico hasta el 20 de enero de 2027".
+     */
+    public function planWithEnd(): string
+    {
+        $end = $this->plan_ends_at?->setTimezone(config('drive.timezone'))->locale('es')->isoFormat('LL');
+
+        return $this->plan?->label().($end === null ? ' sin vencimiento' : " hasta el {$end}");
+    }
+
+    /**
      * Bytes stored for this account, counting every version and the trash, since all of them take disk space.
      */
     public function storageUsedBytes(): int

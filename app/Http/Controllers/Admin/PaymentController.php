@@ -23,7 +23,7 @@ class PaymentController extends Controller
             reference: $request->string('reference')->toString() ?: null,
         );
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => "Pago registrado. {$user->name} ya tiene Básico."]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Pago registrado. {$user->name} tiene {$user->planWithEnd()}."]);
 
         return back();
     }
