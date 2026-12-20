@@ -19,6 +19,7 @@ declare module '@inertiajs/core' {
             name: string;
             driveUpload: { maxSizeMb: number };
             driveRetentionDays: number;
+            canSignInWithGoogle: boolean;
             auth: Auth;
             sidebarOpen: boolean;
             [key: string]: unknown;

@@ -42,6 +42,7 @@ class HandleInertiaRequests extends Middleware
                 'maxSizeMb' => config('drive.max_upload_size_mb'),
             ],
             'driveRetentionDays' => config('drive.retention_days'),
+            'canSignInWithGoogle' => filled(config('services.google.client_id')),
             'auth' => [
                 'user' => $request->user(),
             ],
