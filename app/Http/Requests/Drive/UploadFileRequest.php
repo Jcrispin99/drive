@@ -25,6 +25,14 @@ class UploadFileRequest extends FormRequest
         ];
     }
 
+    /**
+     * Checked after the rules so that an oversized or missing file gets its own message first.
+     */
+    protected function passedValidation(): void
+    {
+        $this->user()->ensureRoomFor($this->file('file')->getSize());
+    }
+
     public function messages(): array
     {
         return [

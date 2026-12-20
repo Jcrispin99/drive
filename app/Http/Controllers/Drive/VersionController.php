@@ -23,6 +23,9 @@ class VersionController extends Controller
             'file.uploaded' => 'No se pudo recibir el archivo. Comprueba el límite de carga del servidor e inténtalo de nuevo.',
         ]);
 
+        // The new version takes space in the owner's account, whoever uploads it.
+        $file->user->ensureRoomFor($request->file('file')->getSize());
+
         $upload->addVersion($request->user(), $file, $request->file('file'));
 
         return back();

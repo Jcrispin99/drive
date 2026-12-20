@@ -34,4 +34,17 @@ enum Plan: string
 
         return $retentionDays;
     }
+
+    /**
+     * Bytes an account on this plan may fill, counting old versions and the trash.
+     */
+    public function storageQuotaBytes(): int
+    {
+        $storageGb = (int) config(match ($this) {
+            self::Trial => 'drive.trial_storage_gb',
+            self::Basic => 'drive.basic.storage_gb',
+        });
+
+        return $storageGb * 1024 ** 3;
+    }
 }

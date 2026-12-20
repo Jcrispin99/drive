@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Number;
+use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use RuntimeException;
 
@@ -66,9 +68,47 @@ class User extends Authenticatable
     }
 
     /**
-     * What the pages show about the account's plan.
+     * Bytes stored for this account, counting every version and the trash, since all of them take disk space.
+     */
+    public function storageUsedBytes(): int
+    {
+        return (int) FileVersion::query()
+            ->whereIn('file_id', File::withTrashed()->where('user_id', $this->id)->select('id'))
+            ->sum('size');
+    }
+
+    public function storageQuotaBytes(): int
+    {
+        return $this->plan?->storageQuotaBytes() ?? 0;
+    }
+
+    public function hasRoomFor(int $bytes): bool
+    {
+        return $this->storageUsedBytes() + $bytes <= $this->storageQuotaBytes();
+    }
+
+    /**
+     * Stops an upload that would not fit in this account's space.
      *
-     * @return array{code: string|null, plan: string|null, endsAt: string|null, daysLeft: int|null, active: bool}
+     * @throws ValidationException
+     */
+    public function ensureRoomFor(int $bytes): void
+    {
+        if (! $this->hasRoomFor($bytes)) {
+            throw ValidationException::withMessages([
+                'file' => sprintf(
+                    'No queda espacio: este drive ya usa %s de %s. Vacía la papelera o borra archivos para liberar espacio.',
+                    Number::fileSize($this->storageUsedBytes(), maxPrecision: 1),
+                    Number::fileSize($this->storageQuotaBytes()),
+                ),
+            ]);
+        }
+    }
+
+    /**
+     * What the pages show about the account's plan and space.
+     *
+     * @return array{code: string|null, plan: string|null, endsAt: string|null, daysLeft: int|null, active: bool, storageUsed: int, storageQuota: int}
      */
     public function planSummary(): array
     {
@@ -78,6 +118,8 @@ class User extends Authenticatable
             'endsAt' => $this->plan_ends_at?->toIso8601String(),
             'daysLeft' => $this->plan_ends_at === null ? null : max(0, (int) ceil(now()->diffInDays($this->plan_ends_at))),
             'active' => $this->hasActivePlan(),
+            'storageUsed' => $this->storageUsedBytes(),
+            'storageQuota' => $this->storageQuotaBytes(),
         ];
     }
 

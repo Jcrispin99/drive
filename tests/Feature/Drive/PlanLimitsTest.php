@@ -10,12 +10,15 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Testing\File as TestFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
 use RuntimeException;
 use Tests\TestCase;
 
 class PlanLimitsTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected const int GB = 1024 * 1024 * 1024;
 
     protected function setUp(): void
     {
@@ -109,6 +112,111 @@ class PlanLimitsTest extends TestCase
         $this->expectException(RuntimeException::class);
 
         $this->runRolloutMigration();
+    }
+
+    public function test_an_upload_that_does_not_fit_in_the_trial_space_is_rejected(): void
+    {
+        $user = User::factory()->create();
+        $this->fillSpace($user, 2 * self::GB - 5 * 1024);
+
+        $this->actingAs($user)->postJson(route('drive.upload.store'), [
+            'file' => TestFile::create('video.mp4', 10),
+            'relative_path' => 'Vacaciones/video.mp4',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['file' => 'No queda espacio']);
+
+        $this->assertDatabaseCount('files', 1);
+        $this->assertDatabaseCount('folders', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_an_upload_that_fills_the_trial_space_exactly_is_accepted(): void
+    {
+        $user = User::factory()->create();
+        $this->fillSpace($user, 2 * self::GB - 10 * 1024);
+
+        $this->actingAs($user)->postJson(route('drive.upload.store'), [
+            'file' => TestFile::create('foto.jpg', 10),
+        ])->assertOk();
+    }
+
+    public function test_basic_accounts_have_ten_gigabytes(): void
+    {
+        $user = User::factory()->basic()->create();
+        $this->fillSpace($user, 10 * self::GB - 10 * 1024);
+
+        $this->actingAs($user)->postJson(route('drive.upload.store'), [
+            'file' => TestFile::create('cabe.jpg', 10),
+        ])->assertOk();
+
+        $this->actingAs($user)->postJson(route('drive.upload.store'), [
+            'file' => TestFile::create('sobra.jpg', 1),
+        ])->assertUnprocessable()->assertJsonValidationErrors('file');
+    }
+
+    public function test_old_versions_and_the_trash_count_as_used_space(): void
+    {
+        $user = User::factory()->create();
+        $file = $this->fillSpace($user, self::GB);
+        FileVersion::factory()->for($file)->create(['version' => 2, 'size' => self::GB - 5 * 1024]);
+        $file->delete();
+
+        $this->actingAs($user)->postJson(route('drive.upload.store'), [
+            'file' => TestFile::create('foto.jpg', 10),
+        ])->assertUnprocessable()->assertJsonValidationErrors('file');
+    }
+
+    public function test_other_accounts_do_not_use_your_space(): void
+    {
+        $user = User::factory()->create();
+        $this->fillSpace(User::factory()->create(), 2 * self::GB);
+
+        $this->actingAs($user)->postJson(route('drive.upload.store'), [
+            'file' => TestFile::create('foto.jpg', 10),
+        ])->assertOk();
+    }
+
+    public function test_a_new_version_needs_room_in_the_owners_space(): void
+    {
+        $owner = User::factory()->create();
+        $editor = User::factory()->basic()->create();
+        $file = $this->storedFile($owner);
+        Share::factory()->canEdit()->create([
+            'shareable_id' => $file->id,
+            'shared_by' => $owner->id,
+            'shared_with' => $editor->id,
+        ]);
+        $this->fillSpace($owner, 2 * self::GB - 5 - 5 * 1024);
+
+        $this->actingAs($editor)->post(route('drive.files.versions.store', $file), [
+            'file' => TestFile::create('plan.docx', 10),
+        ])->assertSessionHasErrors('file');
+
+        $this->assertStringStartsWith('No queda espacio', session('errors')->first('file'));
+        $this->assertSame(1, $file->versions()->count());
+    }
+
+    public function test_accounts_without_a_plan_have_no_space(): void
+    {
+        $this->assertFalse(User::factory()->withoutPlan()->create()->hasRoomFor(1));
+    }
+
+    public function test_pages_show_the_used_and_available_space(): void
+    {
+        $user = User::factory()->create();
+        $this->fillSpace($user, 512 * 1024 * 1024);
+
+        $this->actingAs($user)->get(route('drive.index'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('account.storageUsed', 512 * 1024 * 1024)
+                ->where('account.storageQuota', 2 * self::GB));
+    }
+
+    protected function fillSpace(User $user, int $bytes): File
+    {
+        $file = File::factory()->for($user)->create(['size' => $bytes]);
+        FileVersion::factory()->for($file)->create(['size' => $bytes, 'uploaded_by' => $user->id]);
+
+        return $file;
     }
 
     protected function runRolloutMigration(): void
