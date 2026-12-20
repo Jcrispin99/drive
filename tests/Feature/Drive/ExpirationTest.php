@@ -14,6 +14,7 @@ use Illuminate\Http\Testing\File as TestFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
+use RuntimeException;
 use Tests\TestCase;
 
 class ExpirationTest extends TestCase
@@ -46,6 +47,15 @@ class ExpirationTest extends TestCase
         $this->actingAs($user)->post(route('drive.folders.store'), ['name' => 'Docs'])->assertRedirect();
 
         $this->assertEquals(now()->addDays(7), Folder::firstOrFail()->expires_at);
+    }
+
+    public function test_items_are_not_created_without_a_retention_period(): void
+    {
+        config(['drive.retention_days' => null]);
+
+        $this->expectException(RuntimeException::class);
+
+        File::factory()->create();
     }
 
     public function test_uploading_a_new_version_restarts_the_countdown(): void
