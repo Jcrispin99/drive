@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 import AccountPlanBadge from '@/components/AccountPlanBadge.vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
@@ -10,6 +11,7 @@ import {
     SidebarFooter,
     SidebarHeader,
 } from '@/components/ui/sidebar';
+import { index as adminAccounts } from '@/routes/admin/accounts';
 import drive from '@/routes/drive';
 import type { NavItem } from '@/types';
 
@@ -20,6 +22,13 @@ const mainNavItems: NavItem[] = [
     { title: 'Favoritos', href: drive.starred.index().url },
     { title: 'Papelera', href: drive.trash.index().url },
 ];
+
+const page = usePage();
+const navItems = computed<NavItem[]>(() =>
+    page.props.auth.user?.is_admin
+        ? [...mainNavItems, { title: 'Cuentas', href: adminAccounts().url }]
+        : mainNavItems,
+);
 </script>
 
 <template>
@@ -35,7 +44,7 @@ const mainNavItems: NavItem[] = [
         </SidebarHeader>
 
         <SidebarContent class="px-3">
-            <NavMain :items="mainNavItems" />
+            <NavMain :items="navItems" />
         </SidebarContent>
 
         <SidebarFooter class="gap-3 p-3">

@@ -61,6 +61,16 @@ class UserFactory extends Factory
     }
 
     /**
+     * Indicate that the account can record payments and suspend accounts.
+     */
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_admin' => true,
+        ]);
+    }
+
+    /**
      * Indicate that the account was never given a plan.
      */
     public function withoutPlan(): static

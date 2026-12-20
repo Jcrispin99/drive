@@ -25,6 +25,15 @@ class User extends Authenticatable
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
 
     /**
+     * Mirrors the column defaults, so a freshly created account is not an admin before it is reloaded.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'is_admin' => false,
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -37,6 +46,7 @@ class User extends Authenticatable
             'two_factor_confirmed_at' => 'datetime',
             'plan' => Plan::class,
             'plan_ends_at' => 'datetime',
+            'is_admin' => 'boolean',
         ];
     }
 
@@ -121,6 +131,11 @@ class User extends Authenticatable
             'storageUsed' => $this->storageUsedBytes(),
             'storageQuota' => $this->storageQuotaBytes(),
         ];
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
     }
 
     public function folders(): HasMany
