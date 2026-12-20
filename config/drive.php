@@ -6,4 +6,7 @@ return [
 
     // Files and folders are deleted for good this many days after they are uploaded or created.
     'retention_days' => (int) env('DRIVE_RETENTION_DAYS', 7),
+
+    // Every new account, whether it signs up with email or Google, starts with this many free days.
+    'trial_days' => (int) env('DRIVE_TRIAL_DAYS', 7),
 ];

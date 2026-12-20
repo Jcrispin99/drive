@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
+import AccountPlanBadge from '@/components/AccountPlanBadge.vue';
 import AppLogo from '@/components/AppLogo.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
@@ -37,7 +38,8 @@ const mainNavItems: NavItem[] = [
             <NavMain :items="mainNavItems" />
         </SidebarContent>
 
-        <SidebarFooter class="p-3">
+        <SidebarFooter class="gap-3 p-3">
+            <AccountPlanBadge />
             <NavUser />
         </SidebarFooter>
     </Sidebar>

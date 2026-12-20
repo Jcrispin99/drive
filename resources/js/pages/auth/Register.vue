@@ -14,7 +14,8 @@ import { store } from '@/routes/register';
 defineOptions({
     layout: {
         title: 'Crea tu cuenta',
-        description: 'Regístrate con Google o con tu correo',
+        description:
+            'Empieza con 7 días gratis. Regístrate con Google o con tu correo.',
     },
 });
 </script>

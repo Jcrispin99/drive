@@ -25,7 +25,7 @@ class SignInWithGoogleAction
         }
 
         $user = User::whereRaw('lower(email) = ?', [mb_strtolower($googleUser->getEmail())])->first()
-            ?? new User(['name' => $googleUser->getName() ?: $googleUser->getEmail(), 'email' => $googleUser->getEmail()]);
+            ?? (new User(['name' => $googleUser->getName() ?: $googleUser->getEmail(), 'email' => $googleUser->getEmail()]))->startTrial();
 
         $user->forceFill([
             'google_id' => $googleUser->getId(),

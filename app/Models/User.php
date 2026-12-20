@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Plan;
 use Database\Factories\UserFactory;
+// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use RuntimeException;
 
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'google_id', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
@@ -30,6 +32,43 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
+            'plan' => Plan::class,
+            'plan_ends_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * Gives a brand new account its free trial; the caller saves it.
+     */
+    public function startTrial(): static
+    {
+        $trialDays = (int) config('drive.trial_days');
+
+        if ($trialDays < 1) {
+            throw new RuntimeException('drive.trial_days must be at least 1. Run `php artisan optimize:clear` if the config cache predates it.');
+        }
+
+        return $this->forceFill(['plan' => Plan::Trial, 'plan_ends_at' => now()->addDays($trialDays)]);
+    }
+
+    public function hasActivePlan(): bool
+    {
+        return $this->plan !== null && ($this->plan_ends_at === null || $this->plan_ends_at->isFuture());
+    }
+
+    /**
+     * What the pages show about the account's plan.
+     *
+     * @return array{code: string|null, plan: string|null, endsAt: string|null, daysLeft: int|null, active: bool}
+     */
+    public function planSummary(): array
+    {
+        return [
+            'code' => $this->plan?->value,
+            'plan' => $this->plan?->label(),
+            'endsAt' => $this->plan_ends_at?->toIso8601String(),
+            'daysLeft' => $this->plan_ends_at === null ? null : max(0, (int) ceil(now()->diffInDays($this->plan_ends_at))),
+            'active' => $this->hasActivePlan(),
         ];
     }
 

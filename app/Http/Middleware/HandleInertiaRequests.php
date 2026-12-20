@@ -43,6 +43,7 @@ class HandleInertiaRequests extends Middleware
             ],
             'driveRetentionDays' => config('drive.retention_days'),
             'canSignInWithGoogle' => filled(config('services.google.client_id')),
+            'account' => fn (): ?array => $request->user()?->planSummary(),
             'auth' => [
                 'user' => $request->user(),
             ],
