@@ -84,6 +84,9 @@ async function uploadOne(file: File, relativePath: string | null) {
             } else if (status === 401 || status === 419) {
                 message =
                     'Tu sesión venció. Recarga la página e inicia sesión de nuevo.';
+            } else if (status === 402) {
+                message =
+                    'Tu plan terminó. Actívalo en «Tu plan» para seguir subiendo archivos.';
             } else if (status === 403) {
                 message =
                     'No tienes permiso para subir archivos en esta carpeta.';

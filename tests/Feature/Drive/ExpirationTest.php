@@ -174,7 +174,7 @@ class ExpirationTest extends TestCase
     public function test_deleted_shared_folder_disappears_from_the_recipients_list(): void
     {
         $owner = User::factory()->create();
-        $recipient = User::factory()->create();
+        $recipient = User::factory()->basic()->create();
         $folder = Folder::factory()->for($owner)->create(['name' => 'Equipo', 'path' => '/Equipo']);
         Share::factory()->create([
             'shareable_type' => Folder::class,
@@ -193,7 +193,7 @@ class ExpirationTest extends TestCase
     public function test_deleted_shared_file_disappears_from_the_recipients_list(): void
     {
         $owner = User::factory()->create();
-        $recipient = User::factory()->create();
+        $recipient = User::factory()->basic()->create();
         $file = $this->storedFile($owner, 'compartido.pdf');
         Share::factory()->create([
             'shareable_id' => $file->id,

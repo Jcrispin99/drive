@@ -19,4 +19,10 @@ return [
         'retention_days' => (int) env('DRIVE_BASIC_RETENTION_DAYS', 30),
         'storage_gb' => (int) env('DRIVE_BASIC_STORAGE_GB', 10),
     ],
+
+    // Where people write to pay for Básico. WhatsApp is a full number with country code and no "+", e.g. 51987654321.
+    'contact' => [
+        'email' => env('DRIVE_CONTACT_EMAIL', env('MAIL_FROM_ADDRESS')),
+        'whatsapp' => env('DRIVE_CONTACT_WHATSAPP'),
+    ],
 ];

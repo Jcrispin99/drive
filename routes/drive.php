@@ -15,7 +15,7 @@ use App\Http\Controllers\Drive\VersionController;
 use App\Http\Controllers\Drive\ZipDownloadController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth', 'verified'])->prefix('drive')->name('drive.')->group(function (): void {
+Route::middleware(['auth', 'verified', 'plan.active'])->prefix('drive')->name('drive.')->group(function (): void {
     Route::get('/', [DriveController::class, 'index'])->name('index');
     Route::get('folders/{folder}', [DriveController::class, 'show'])->name('folders.show');
 

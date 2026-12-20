@@ -26,6 +26,8 @@ declare module '@inertiajs/core' {
                 endsAt: string | null;
                 daysLeft: number | null;
                 active: boolean;
+                storageUsed: number;
+                storageQuota: number;
             } | null;
             auth: Auth;
             sidebarOpen: boolean;

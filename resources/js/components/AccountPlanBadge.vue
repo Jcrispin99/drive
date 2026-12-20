@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
+import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import StorageMeter from '@/components/StorageMeter.vue';
+import { show } from '@/routes/plan';
 
 const page = usePage();
 const account = computed(() => page.props.account);
@@ -9,7 +11,7 @@ const detail = computed(() => {
     const summary = account.value;
 
     if (!summary || !summary.active) {
-        return 'Escríbenos para activar tu plan.';
+        return 'Mira cómo activar Básico';
     }
 
     if (summary.daysLeft === null) {
@@ -27,9 +29,10 @@ const detail = computed(() => {
 </script>
 
 <template>
-    <div
+    <Link
         v-if="account"
-        class="flex flex-col gap-0.5 rounded-2xl border-[2.5px] border-ink px-3.5 py-2.5 text-[#121212]"
+        :href="show()"
+        class="flex flex-col gap-0.5 rounded-2xl border-[2.5px] border-ink px-3.5 py-2.5 text-[#121212] transition-transform hover:-translate-y-0.5 focus-visible:ring-[3px] focus-visible:ring-cobalt/50 focus-visible:outline-none"
         :class="account.active ? 'bg-lemon' : 'bg-[#ff9f5a]'"
     >
         <span class="font-display text-base leading-tight font-extrabold">
@@ -42,5 +45,11 @@ const detail = computed(() => {
             }}
         </span>
         <span class="text-xs font-bold">{{ detail }}</span>
-    </div>
+        <StorageMeter
+            v-if="account.active && account.storageQuota > 0"
+            class="mt-2"
+            :used="account.storageUsed"
+            :quota="account.storageQuota"
+        />
+    </Link>
 </template>

@@ -90,7 +90,7 @@ class AccountPlanTest extends TestCase
     {
         $user = User::factory()->create(['plan' => Plan::Trial, 'plan_ends_at' => now()->subDays(2)]);
 
-        $this->actingAs($user)->get(route('drive.index'))
+        $this->actingAs($user)->get(route('plan.show'))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('account.daysLeft', 0)
                 ->where('account.active', false));
@@ -100,7 +100,7 @@ class AccountPlanTest extends TestCase
     {
         $user = User::factory()->create(['plan' => null, 'plan_ends_at' => null]);
 
-        $this->actingAs($user)->get(route('drive.index'))
+        $this->actingAs($user)->get(route('plan.show'))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('account.plan', null)
                 ->where('account.active', false));

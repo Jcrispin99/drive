@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\PlanController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 
@@ -15,6 +16,7 @@ Route::middleware('guest')->prefix('auth/google')->name('auth.google.')->group(f
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('plan', PlanController::class)->name('plan.show');
 });
 
 require __DIR__.'/settings.php';
